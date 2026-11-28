@@ -113,7 +113,21 @@
 
   // ---------- routing ----------
   const app = $('#app');
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let entering = true;
+  let enterTimer;
+
+  // Re-render the current view. Uses the browser's View Transitions where available,
+  // so cards glide to their new tier instead of jumping.
   function route() {
+    const run = () => { render(); enhance(); };
+    if (document.startViewTransition && !reduceMotion() && !document.hidden) {
+      try { document.startViewTransition(run); return; } catch (e) { /* fall through */ }
+    }
+    run();
+  }
+
+  function render() {
     const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     if (parts[0] === 'city' && parts[1]) {
       const c = state.cities.find((x) => x.id === parts[1]);
@@ -121,7 +135,100 @@
     }
     renderHome();
   }
-  window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { entering = true; route(); window.scrollTo(0, 0); });
+
+  // After every render: entrance animation (on navigation only), count-ups, drag and drop.
+  function enhance() {
+    if (entering) {
+      entering = false;
+      app.classList.remove('enter');
+      void app.offsetWidth;
+      app.classList.add('enter');
+      clearTimeout(enterTimer);
+      enterTimer = setTimeout(() => app.classList.remove('enter'), 1400);
+      countUp();
+    }
+    initDrag();
+  }
+
+  function countUp() {
+    app.querySelectorAll('[data-count]').forEach((el) => {
+      const end = +el.dataset.count;
+      if (!end || reduceMotion()) { el.textContent = end; return; }
+      const t0 = performance.now(), dur = 700;
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / dur);
+        el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      el.textContent = '0';
+      requestAnimationFrame(step);
+    });
+  }
+
+  // ---------- drag between tiers (SortableJS) ----------
+  function initDrag() {
+    if (typeof window.Sortable !== 'function') return;
+    app.querySelectorAll('.tier-items[data-row]').forEach((el) => {
+      window.Sortable.create(el, {
+        group: el.dataset.board,
+        draggable: '.card',
+        animation: 200,
+        easing: 'cubic-bezier(.2,.8,.2,1)',
+        delay: 180,
+        delayOnTouchOnly: true,
+        ghostClass: 'card-ghost',
+        chosenClass: 'card-chosen',
+        dragClass: 'card-drag',
+        emptyInsertThreshold: 40,
+        onStart: () => document.body.classList.add('dragging'),
+        onEnd: (evt) => {
+          document.body.classList.remove('dragging');
+          if (evt.from === evt.to) { route(); return; }
+          moveRating(evt.item.dataset.edit, evt.from.dataset.board, evt.from.dataset.row, evt.to.dataset.row);
+        }
+      });
+    });
+  }
+
+  function moveRating(id, board, fromRow, toRow) {
+    const r = state.ratings.find((x) => x.id === id);
+    if (!r) { route(); return; }
+    let label;
+    if (board === 'food') {
+      r.verdict = toRow === autoVerdict(total(r)) ? 'auto' : toRow;
+      label = tierById(toRow).label;
+    } else {
+      let v = (r.vibes || []).filter((x) => x !== fromRow);
+      if (toRow !== 'none' && !v.includes(toRow)) v.push(toRow);
+      r.vibes = v;
+      const vibe = VIBES.find((x) => x.id === toRow);
+      label = vibe ? vibe.label : 'No vibe tagged';
+    }
+    r.updated = Date.now();
+    save();
+    route();
+    toast(`${r.name} moved to ${label}`);
+    if (board === 'food' && toRow === 'recommend') celebrate();
+  }
+
+  function celebrate() {
+    if (typeof window.confetti !== 'function' || reduceMotion()) return;
+    window.confetti({
+      particleCount: 110, spread: 80, startVelocity: 38, origin: { y: 0.75 },
+      colors: ['#ff7f7f', '#ffbf3f', '#ffdf7f', '#7fd4ff', '#ff9fd0', '#b9a6ff'],
+      disableForReducedMotion: true
+    });
+  }
+
+  // Cursor-following glow on cards.
+  document.addEventListener('pointermove', (e) => {
+    const el = e.target.closest && e.target.closest('.spot');
+    if (!el) return;
+    const b = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - b.left}px`);
+    el.style.setProperty('--my', `${e.clientY - b.top}px`);
+  }, { passive: true });
 
   // ---------- home ----------
   function renderHome() {
@@ -134,7 +241,8 @@
 
     app.innerHTML = `
       <section class="hero">
-        <h1>Where have you eaten?</h1>
+        <p class="eyebrow">Your food diary, ranked</p>
+        <h1>Where have you <span class="grad">eaten?</span></h1>
         <p class="muted">Score the food, the price and the vibe. Each city gets two tier lists: <b>In person</b> (where to go and who with) and <b>Food</b> (is it worth eating).</p>
         <div class="stats">
           ${stat(state.cities.length, 'cities')}
@@ -157,7 +265,7 @@
           <h2>Your top 5 anywhere</h2>
           <div class="top-list">${top.map((r, i) => {
             const c = state.cities.find((x) => x.id === r.cityId);
-            return `<button class="top-item" data-edit="${r.id}">
+            return `<button class="top-item spot" data-edit="${r.id}" style="--i:${i}">
               <span class="rank">${i + 1}</span>
               <span class="top-name">${esc(r.name)}<small class="muted">${esc(c ? c.name : '')}</small></span>
               <span class="score-pill" style="--c:${tierById(verdictOf(r)).color}">${fmt(total(r))}</span>
@@ -168,8 +276,8 @@
         <section class="section">
           <h2>Where next?</h2>
           <p class="muted small">Cities with a starter list ready. Add one to see the places worth trying there.</p>
-          <div class="idea-grid">${ideas.map(([id, s]) => `
-            <button class="idea" data-add-city="${esc(id)}">
+          <div class="idea-grid">${ideas.map(([id, s], i) => `
+            <button class="idea spot" data-add-city="${esc(id)}" style="--i:${i}">
               <span>${esc(s.name)}</span><small class="muted">${esc(s.country)} · ${s.places.length} spots</small>
             </button>`).join('')}</div>
         </section>` : ''}
@@ -186,7 +294,7 @@
     });
   }
 
-  function stat(n, label) { return `<div class="stat"><strong>${n}</strong><span>${label}</span></div>`; }
+  function stat(n, label) { return `<div class="stat"><strong data-count="${n}">${n}</strong><span>${label}</span></div>`; }
 
   function regionSection(title, cities, emptyMsg) {
     let body;
@@ -207,9 +315,12 @@
   function cityCard(c) {
     const rs = ratingsIn(c.id).sort(byTotal);
     const avg = rs.length ? fmt(rs.reduce((a, r) => a + total(r), 0) / rs.length) : '–';
-    return `<a class="city-card" href="#/city/${esc(c.id)}">
-      <span class="city-name">${esc(c.name)}</span>
+    const counts = FOOD_TIERS.map((t) => rs.filter((r) => verdictOf(r) === t.id).length);
+    const bar = FOOD_TIERS.map((t, i) => (counts[i] ? `<i style="flex:${counts[i]};background:${t.color}" title="${esc(t.label)}: ${counts[i]}"></i>` : '')).join('');
+    return `<a class="city-card spot" href="#/city/${esc(c.id)}">
+      <span class="city-name" style="view-transition-name:city-${esc(c.id)}">${esc(c.name)}</span>
       <span class="city-meta"><span>${rs.length} rated</span><span>avg ${avg}</span></span>
+      <span class="tier-bar${rs.length ? '' : ' none'}">${bar}</span>
       <span class="small muted city-top">${rs[0] ? `Top: ${esc(rs[0].name)}` : 'Nothing rated yet'}</span>
     </a>`;
   }
@@ -244,12 +355,12 @@
       <a href="#/" class="back">← All cities</a>
       <div class="city-head">
         <div>
-          <h1>${esc(c.name)}</h1>
+          <h1 style="view-transition-name:city-${esc(c.id)}">${esc(c.name)}</h1>
           <p class="muted">${esc(c.country)} · ${rs.length} rated</p>
         </div>
         <button class="btn primary" data-rate type="button">+ Rate a place</button>
       </div>
-      <nav class="tabs">${TABS.map(([id, label]) => `<a href="#/city/${esc(c.id)}/${id}" class="${id === tab ? 'active' : ''}">${label}</a>`).join('')}</nav>
+      <nav class="tabs">${TABS.map(([id, label]) => `<a href="#/city/${esc(c.id)}/${id}" class="${id === tab ? 'active' : ''}">${label}${id === tab ? '<span class="tab-ink"></span>' : ''}</a>`).join('')}</nav>
       <div class="tab-body">${body}</div>
       <div class="danger-zone"><button class="btn ghost small" data-del-city="${esc(c.id)}" type="button">Delete ${esc(c.name)}</button></div>
     `;
@@ -265,20 +376,25 @@
     const rows = VIBES.map((v) => ({ ...v, items: irl.filter((r) => (r.vibes || []).includes(v.id)) }));
     const untagged = irl.filter((r) => !(r.vibes || []).length);
     if (untagged.length) rows.push({ id: 'none', label: 'No vibe tagged', color: '#4a4d57', items: untagged });
-    return `<p class="hint muted small">A place shows up in every vibe you tagged it with. Best total first.</p>${tierBoard(rows)}`;
+    return `<p class="hint muted small">A place shows up in every vibe you tagged it with. Drag a card to another row to retag it.</p>${tierBoard(rows, 'irl')}`;
   }
 
   function foodBoard(rs) {
     if (!rs.length) return emptyState('No food ratings yet', 'Everything you rate, whether you went in person or ordered in, lands here by verdict.');
     const rows = FOOD_TIERS.map((t) => ({ ...t, items: rs.filter((r) => verdictOf(r) === t.id) }));
-    return `<p class="hint muted small">Verdict is picked from the total (8.5+, 7+, 5+, below 5) unless you set it yourself.</p>${tierBoard(rows)}`;
+    return `<p class="hint muted small">Verdict is picked from the total (8.5+, 7+, 5+, below 5). Drag a card to another tier to overrule it.</p>${tierBoard(rows, 'food')}`;
   }
 
-  function tierBoard(rows) {
-    return `<div class="tier-board">${rows.map((row) => `
-      <div class="tier-row">
-        <div class="tier-label" style="--c:${row.color}"><span>${esc(row.label)}</span><small>${row.items.length}</small></div>
-        <div class="tier-items">${row.items.length ? row.items.sort(byTotal).map(card).join('') : '<span class="tier-empty">—</span>'}</div>
+  function tierBoard(rows, board) {
+    const named = new Set();
+    return `<div class="tier-board">${rows.map((row, ri) => `
+      <div class="tier-row" style="--i:${ri};--c:${row.color}">
+        <div class="tier-label"><span>${esc(row.label)}</span><small>${row.items.length}</small></div>
+        <div class="tier-items" data-board="${board}" data-row="${row.id}">${row.items.sort(byTotal).map((r, j) => {
+          const first = !named.has(r.id);
+          named.add(r.id);
+          return card(r, ri + j, first);
+        }).join('')}<span class="tier-empty">Drop here</span></div>
       </div>`).join('')}</div>`;
   }
 
@@ -288,10 +404,11 @@
     return bits.join(' · ');
   }
 
-  function card(r) {
+  function card(r, i = 0, named = false) {
     const t = total(r);
-    return `<button class="card" data-edit="${r.id}" type="button" title="Edit ${esc(r.name)}">
-      <span class="card-score" style="--c:${tierById(autoVerdict(t)).color}">${fmt(t)}</span>
+    const vt = named ? `;view-transition-name:r-${r.id}` : '';
+    return `<button class="card spot" data-edit="${r.id}" type="button" title="Edit ${esc(r.name)}" style="--i:${i};--c:${tierById(autoVerdict(t)).color}${vt}">
+      <span class="card-score" style="--s:${fmt(t)}"><b>${fmt(t)}</b></span>
       <span class="card-body">
         <span class="card-name">${esc(r.name)}</span>
         <span class="card-sub">${scoreLine(r)}${r.mode === 'order' ? ' · ordered in' : ''}</span>
@@ -347,7 +464,7 @@
         ${starter.length ? `
           <p class="muted small">Well-known spots in ${esc(c.name)}. You've rated ${doneCount} of ${starter.length}. Starter list only, so check a place is still open before you go.</p>
           ${open.length ? `<div class="sug-list">${open.map((p) => `
-            <div class="sug">
+            <div class="sug spot">
               <div><strong>${esc(p.name)}</strong><br><small class="muted">${esc(p.cuisine)} · ${esc(p.note)}</small></div>
               <div class="sug-actions">
                 <button class="btn primary small" data-rate-sug="${esc(p.name)}" type="button">Yes, rate it</button>
@@ -462,8 +579,15 @@
     const r = readForm();
     form.classList.toggle('is-order', r.mode === 'order');
     form.querySelectorAll('output[data-for]').forEach((o) => { o.textContent = (+F(o.dataset.for).value).toFixed(1); });
+    form.querySelectorAll('input[type=range]').forEach((el) => { el.style.setProperty('--fill', `${(+el.value / +el.max) * 100}%`); });
     const t = total(r);
-    $('#totalPreview').textContent = fmt(t);
+    const tp = $('#totalPreview');
+    if (tp.textContent !== fmt(t)) {
+      tp.classList.remove('bump');
+      void tp.offsetWidth;
+      tp.classList.add('bump');
+    }
+    tp.textContent = fmt(t);
     $('#totalPreview').style.setProperty('--c', tierById(autoVerdict(t)).color);
     $('#weightNote').textContent = r.mode === 'irl' ? 'Food 60% · Price 25% · Ambience 15%' : 'Food 70% · Price 30%';
     const sel = $('#verdictSelect');
@@ -520,12 +644,14 @@
       updated: Date.now()
     };
     const i = state.ratings.findIndex((x) => x.id === r.id);
+    const wasTop = i >= 0 && verdictOf(state.ratings[i]) === 'recommend';
     if (i >= 0) state.ratings[i] = r; else state.ratings.push(r);
     state.wish = state.wish.filter((w) => !(w.cityId === r.cityId && norm(w.name) === norm(r.name)));
     save();
     dialog.close();
     route();
     toast(`${r.name}: ${fmt(total(r))} · ${tierById(verdictOf(r)).label}`);
+    if (!wasTop && verdictOf(r) === 'recommend') setTimeout(celebrate, 250);
   });
 
   $('#deleteBtn').addEventListener('click', async () => {
@@ -539,8 +665,14 @@
   });
 
   dialog.addEventListener('click', (e) => {
-    if (e.target.closest('[data-close]') || e.target === dialog) dialog.close();
+    if (e.target.closest('[data-close]') || e.target === dialog) closeAnimated(dialog);
   });
+
+  function closeAnimated(d) {
+    if (reduceMotion() || d.classList.contains('closing')) { d.close(); return; }
+    d.classList.add('closing');
+    setTimeout(() => { d.classList.remove('closing'); d.close(); }, 170);
+  }
 
   // ---------- export / import ----------
   $('#exportBtn').addEventListener('click', () => {
@@ -565,6 +697,7 @@
       if (!(await askConfirm(`Replace everything here with this backup (${data.cities.length} cities, ${data.ratings.length} ratings)?`, 'Replace'))) return;
       state = normalize(data);
       save();
+      entering = true;
       location.hash = '#/';
       route();
       toast('Backup imported');

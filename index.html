@@ -6,9 +6,13 @@
   <title>Bite Tier</title>
   <meta name="description" content="Rate restaurants on food, price and ambience, and sort them into tier lists by city.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ffbf3f'/><text x='50' y='68' font-size='52' text-anchor='middle' font-family='Arial' font-weight='900' fill='%23111318'>BT</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="ambient" aria-hidden="true"><span></span><span></span><span></span></div>
   <header class="topbar">
     <a href="#/" class="brand"><span class="logo">BT</span><span>Bite Tier</span></a>
     <div class="topbar-actions">
@@ -108,7 +112,9 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="suggestions.js"></script>
-  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.js" defer></script>
+  <script src="suggestions.js" defer></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
