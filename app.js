@@ -4,20 +4,55 @@
   // ---------- config ----------
   const STORE_KEY = 'bitetier.v1';
 
+  // Colours are borrowed from the kitchen: tandoori, saffron, butter, charcoal; mint, rose, ube, soda.
   const FOOD_TIERS = [
-    { id: 'recommend', label: 'Recommend to a friend', color: '#ff7f7f' },
-    { id: 'reorder', label: 'Order again & again', color: '#ffbf7f' },
-    { id: 'once', label: 'Try once, not often', color: '#ffdf7f' },
-    { id: 'avoid', label: 'Do not eat', color: '#8d8d96' }
+    { id: 'recommend', label: 'Recommend to a friend', color: '#ff7a59', icon: 'flame' },
+    { id: 'reorder', label: 'Order again & again', color: '#ffb238', icon: 'bowl' },
+    { id: 'once', label: 'Try once, not often', color: '#f3d77a', icon: 'spoon' },
+    { id: 'avoid', label: 'Do not eat', color: '#8f837a', icon: 'nope' }
   ];
 
   const VIBES = [
-    { id: 'chill', label: 'Chill hangout', color: '#7fd4ff' },
-    { id: 'date', label: 'Date spot', color: '#ff9fd0' },
-    { id: 'solo', label: 'Best solo', color: '#b9a6ff' },
-    { id: 'activities', label: 'Fun stuff nearby', color: '#8fe6a8' },
-    { id: 'crowded', label: 'Too crowded', color: '#8d8d96' }
+    { id: 'chill', label: 'Chill hangout', color: '#7fd8a4', icon: 'cup' },
+    { id: 'date', label: 'Date spot', color: '#ff8fb1', icon: 'wine' },
+    { id: 'solo', label: 'Best solo', color: '#c9a2ff', icon: 'noodles' },
+    { id: 'activities', label: 'Fun stuff nearby', color: '#7cc7ff', icon: 'star' },
+    { id: 'crowded', label: 'Too crowded', color: '#8f837a', icon: 'people' }
   ];
+
+  const ICONS = {
+    flame: '<path d="M12 21.5c3.9 0 7-2.9 7-6.8 0-3.6-2.4-5.6-3.6-8.7-.9 1.8-1.9 2.6-2.9 2.6.2-2.6-.9-4.9-2.9-6.6.2 4-4.6 6.3-4.6 12.2 0 4 3.1 7.3 7 7.3z"/><path d="M12 21.5c-1.7 0-3-1.3-3-3 0-2 1.8-2.9 2.3-4.6 1.4 1.1 3.7 2.5 3.7 4.6 0 1.7-1.3 3-3 3z"/>',
+    bowl: '<path d="M3 11.5h18a9 9 0 0 1-18 0z"/><path d="M8 8c0-1.6 1.2-1.9 1.2-3.6M12 8c0-1.6 1.2-1.9 1.2-3.6M16 8c0-1.6 1.2-1.9 1.2-3.6"/>',
+    spoon: '<ellipse cx="12" cy="7.5" rx="3.6" ry="4.8"/><path d="M12 12.3V21"/>',
+    nope: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M5.5 5.5l13 13"/>',
+    cup: '<path d="M4 9.5h12v4.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9.5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c0 1.5 1 1.5 1 3M12 3.5c0 1.5 1 1.5 1 3"/>',
+    wine: '<path d="M8 3h8l-.4 5a3.6 3.6 0 0 1-7.2 0L8 3z"/><path d="M12 11.6V20M8.5 20.5h7"/>',
+    noodles: '<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M14.5 3L10 12M20 4.5L13.5 12"/>',
+    star: '<path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.6l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>',
+    people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 20c0-3.1 2.5-5.6 5.5-5.6s5.5 2.5 5.5 5.6M15.5 14.6c2.8 0 5 2 5 5.2"/>',
+    tag: '<path d="M3.5 12.2V4h8.2l9 9-8.2 8.2z"/><circle cx="7.8" cy="8.3" r="1.3"/>'
+  };
+  const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
+
+  // Steaming noodle bowl for the home hero.
+  const bowlArt = () => `<svg class="hero-art" viewBox="0 0 200 190" aria-hidden="true">
+    <defs>
+      <linearGradient id="bowlG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a5c"/><stop offset="1" stop-color="#d9442b"/></linearGradient>
+    </defs>
+    <g fill="none" stroke="#f6efe7" stroke-width="5" stroke-linecap="round" opacity=".55">
+      <path class="steam s1" d="M72 62c-9-9 9-15 0-26s9-16 0-26"/>
+      <path class="steam s2" d="M100 58c-9-9 9-15 0-26s9-16 0-26"/>
+      <path class="steam s3" d="M128 62c-9-9 9-15 0-26s9-16 0-26"/>
+    </g>
+    <ellipse cx="100" cy="178" rx="62" ry="8" fill="#000" opacity=".35"/>
+    <path d="M44 98c9-12 17 10 26 0s17 10 26 0 17 10 26 0 17 10 26 0" fill="none" stroke="#ffe0a0" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="64" cy="88" r="6" fill="#7fd8a4"/><circle cx="118" cy="86" r="5" fill="#7fd8a4"/><circle cx="92" cy="84" r="4" fill="#ff6b4a"/>
+    <ellipse cx="140" cy="88" rx="11" ry="7" fill="#fff4dc"/><circle cx="140" cy="88" r="4" fill="#ffb238"/>
+    <path d="M118 96L184 34M131 99L192 46" stroke="#c98a4b" stroke-width="6" stroke-linecap="round"/>
+    <path d="M24 102h152a76 70 0 0 1-152 0z" fill="url(#bowlG)"/>
+    <rect x="18" y="96" width="164" height="12" rx="6" fill="#ffd08a"/>
+    <path d="M52 132c10 6 22 9 34 9" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </svg>`;
 
   const ALIASES = {
     bengaluru: 'bangalore', bombay: 'mumbai', 'new-delhi': 'delhi', madras: 'chennai',
@@ -116,12 +151,15 @@
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let entering = true;
   let enterTimer;
+  // The first render happens before anything is on screen, so it skips the transition.
+  let painted = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => { painted = true; }));
 
   // Re-render the current view. Uses the browser's View Transitions where available,
   // so cards glide to their new tier instead of jumping.
   function route() {
     const run = () => { render(); enhance(); };
-    if (document.startViewTransition && !reduceMotion() && !document.hidden) {
+    if (painted && document.startViewTransition && !reduceMotion() && !document.hidden) {
       try { document.startViewTransition(run); return; } catch (e) { /* fall through */ }
     }
     run();
@@ -175,8 +213,13 @@
         draggable: '.card',
         animation: 200,
         easing: 'cubic-bezier(.2,.8,.2,1)',
-        delay: 180,
+        delay: 200,
         delayOnTouchOnly: true,
+        touchStartThreshold: 6,
+        forceFallback: true,
+        fallbackOnBody: true,
+        fallbackClass: 'card-float',
+        fallbackTolerance: 4,
         ghostClass: 'card-ghost',
         chosenClass: 'card-chosen',
         dragClass: 'card-drag',
@@ -212,17 +255,23 @@
     if (board === 'food' && toRow === 'recommend') celebrate();
   }
 
+  let foodShapes;
   function celebrate() {
-    if (typeof window.confetti !== 'function' || reduceMotion()) return;
-    window.confetti({
-      particleCount: 110, spread: 80, startVelocity: 38, origin: { y: 0.75 },
-      colors: ['#ff7f7f', '#ffbf3f', '#ffdf7f', '#7fd4ff', '#ff9fd0', '#b9a6ff'],
-      disableForReducedMotion: true
-    });
+    const c = window.confetti;
+    if (typeof c !== 'function' || reduceMotion()) return;
+    const phone = window.matchMedia('(pointer: coarse)').matches;
+    if (foodShapes === undefined) {
+      try { foodShapes = c.shapeFromText ? ['🍕', '🍔', '🌶️', '🥟', '🍜', '🍩', '🧁'].map((text) => c.shapeFromText({ text, scalar: 2.4 })) : null; }
+      catch (e) { foodShapes = null; }
+    }
+    const base = { spread: 80, startVelocity: 36, origin: { y: 0.78 }, disableForReducedMotion: true };
+    if (foodShapes) c({ ...base, particleCount: phone ? 18 : 32, shapes: foodShapes, scalar: 2.4, flat: true, ticks: 240 });
+    c({ ...base, particleCount: phone ? 35 : 80, colors: ['#ff7a59', '#ffb238', '#f3d77a', '#7fd8a4', '#ff8fb1'] });
   }
 
   // Cursor-following glow on cards.
   document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
     const el = e.target.closest && e.target.closest('.spot');
     if (!el) return;
     const b = el.getBoundingClientRect();
@@ -241,6 +290,7 @@
 
     app.innerHTML = `
       <section class="hero">
+        <div class="hero-text">
         <p class="eyebrow">Your food diary, ranked</p>
         <h1>Where have you <span class="grad">eaten?</span></h1>
         <p class="muted">Score the food, the price and the vibe. Each city gets two tier lists: <b>In person</b> (where to go and who with) and <b>Food</b> (is it worth eating).</p>
@@ -249,6 +299,8 @@
           ${stat(state.ratings.length, 'places rated')}
           ${stat(mustTries, 'must-tries')}
         </div>
+        </div>
+        ${bowlArt()}
       </section>
 
       <form class="add-city" id="addCity" autocomplete="off">
@@ -268,13 +320,14 @@
             return `<button class="top-item spot" data-edit="${r.id}" style="--i:${i}">
               <span class="rank">${i + 1}</span>
               <span class="top-name">${esc(r.name)}<small class="muted">${esc(c ? c.name : '')}</small></span>
+              <span class="leader" aria-hidden="true"></span>
               <span class="score-pill" style="--c:${tierById(verdictOf(r)).color}">${fmt(total(r))}</span>
             </button>`;
           }).join('')}</div>
         </section>` : ''}
       ${ideas.length ? `
         <section class="section">
-          <h2>Where next?</h2>
+          <h2>Hungry for somewhere new?</h2>
           <p class="muted small">Cities with a starter list ready. Add one to see the places worth trying there.</p>
           <div class="idea-grid">${ideas.map(([id, s], i) => `
             <button class="idea spot" data-add-city="${esc(id)}" style="--i:${i}">
@@ -367,7 +420,7 @@
   }
 
   function emptyState(title, text) {
-    return `<div class="empty"><h3>${title}</h3><p class="muted">${text}</p><button class="btn primary" data-rate type="button">+ Rate a place</button></div>`;
+    return `<div class="empty"><div class="empty-art">${icon('bowl')}</div><h3>${title}</h3><p class="muted">${text}</p><button class="btn primary" data-rate type="button">+ Rate a place</button></div>`;
   }
 
   function irlBoard(rs) {
@@ -375,7 +428,7 @@
     if (!irl.length) return emptyState('No in-person ratings yet', 'Rate a place you actually went to and tag its vibe: chill, date, solo and so on.');
     const rows = VIBES.map((v) => ({ ...v, items: irl.filter((r) => (r.vibes || []).includes(v.id)) }));
     const untagged = irl.filter((r) => !(r.vibes || []).length);
-    if (untagged.length) rows.push({ id: 'none', label: 'No vibe tagged', color: '#4a4d57', items: untagged });
+    if (untagged.length) rows.push({ id: 'none', label: 'No vibe tagged', color: '#5a4f47', icon: 'tag', items: untagged });
     return `<p class="hint muted small">A place shows up in every vibe you tagged it with. Drag a card to another row to retag it.</p>${tierBoard(rows, 'irl')}`;
   }
 
@@ -389,7 +442,7 @@
     const named = new Set();
     return `<div class="tier-board">${rows.map((row, ri) => `
       <div class="tier-row" style="--i:${ri};--c:${row.color}">
-        <div class="tier-label"><span>${esc(row.label)}</span><small>${row.items.length}</small></div>
+        <div class="tier-label">${icon(row.icon)}<span>${esc(row.label)}</span><small>${row.items.length}</small></div>
         <div class="tier-items" data-board="${board}" data-row="${row.id}">${row.items.sort(byTotal).map((r, j) => {
           const first = !named.has(r.id);
           named.add(r.id);
@@ -556,7 +609,7 @@
   let formCityId = null;
 
   $('#vibeChips').innerHTML = VIBES.map((v) => `
-    <label class="chip" style="--c:${v.color}"><input type="checkbox" name="vibe" value="${v.id}"><span>${v.label}</span></label>`).join('');
+    <label class="chip" style="--c:${v.color}"><input type="checkbox" name="vibe" value="${v.id}"><span>${icon(v.icon)}${v.label}</span></label>`).join('');
 
   function verdictOptions() {
     const t = total(readForm());
