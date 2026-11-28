@@ -95,6 +95,17 @@
     </form>
   </dialog>
 
+  <dialog id="confirmDialog" class="confirm">
+    <form method="dialog">
+      <p id="confirmMsg"></p>
+      <div class="dlg-foot">
+        <span class="spacer"></span>
+        <button value="cancel" class="btn ghost">Cancel</button>
+        <button value="ok" id="confirmOk" class="btn danger-solid">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" role="status" aria-live="polite"></div>
 
   <script src="suggestions.js"></script>

@@ -89,6 +89,18 @@
     if (!$('#rateDialog').open) route();
   });
 
+  // ---------- in-page confirm ----------
+  function askConfirm(message, okLabel) {
+    const d = $('#confirmDialog');
+    $('#confirmMsg').textContent = message;
+    $('#confirmOk').textContent = okLabel || 'OK';
+    d.returnValue = '';
+    d.showModal();
+    return new Promise((resolve) => {
+      d.addEventListener('close', () => resolve(d.returnValue === 'ok'), { once: true });
+    });
+  }
+
   // ---------- toast ----------
   let toastTimer;
   function toast(msg) {
@@ -367,14 +379,16 @@
     } else if (t.dataset.delCity) {
       const c = state.cities.find((x) => x.id === t.dataset.delCity);
       const n = ratingsIn(t.dataset.delCity).length;
-      if (c && confirm(`Delete ${c.name}${n ? ` and its ${n} rating${n > 1 ? 's' : ''}` : ''}? This can't be undone.`)) {
+      if (!c) return;
+      askConfirm(`Delete ${c.name}${n ? ` and its ${n} rating${n > 1 ? 's' : ''}` : ''}? This can't be undone.`, 'Delete').then((ok) => {
+        if (!ok) return;
         state.cities = state.cities.filter((x) => x.id !== c.id);
         state.ratings = state.ratings.filter((r) => r.cityId !== c.id);
         state.wish = state.wish.filter((w) => w.cityId !== c.id);
         save();
         location.hash = '#/';
         toast(`${c.name} deleted`);
-      }
+      });
     } else if (t.dataset.rateSug) {
       const p = findStarter(t.dataset.rateSug);
       openForm(cityId, null, { name: t.dataset.rateSug, cuisine: p ? p.cuisine : '' });
@@ -514,9 +528,9 @@
     toast(`${r.name}: ${fmt(total(r))} · ${tierById(verdictOf(r)).label}`);
   });
 
-  $('#deleteBtn').addEventListener('click', () => {
+  $('#deleteBtn').addEventListener('click', async () => {
     const r = state.ratings.find((x) => x.id === editingId);
-    if (!r || !confirm(`Delete your rating for ${r.name}?`)) return;
+    if (!r || !(await askConfirm(`Delete your rating for ${r.name}?`, 'Delete'))) return;
     state.ratings = state.ratings.filter((x) => x.id !== editingId);
     save();
     dialog.close();
@@ -548,7 +562,7 @@
     try {
       const data = JSON.parse(await file.text());
       if (!isValid(data)) throw new Error('bad shape');
-      if (!confirm(`Replace everything here with this backup (${data.cities.length} cities, ${data.ratings.length} ratings)?`)) return;
+      if (!(await askConfirm(`Replace everything here with this backup (${data.cities.length} cities, ${data.ratings.length} ratings)?`, 'Replace'))) return;
       state = normalize(data);
       save();
       location.hash = '#/';

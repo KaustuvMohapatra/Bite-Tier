@@ -31,7 +31,7 @@ small { font-size: 12px; }
 
 /* ---------- top bar ---------- */
 .topbar {
-  position: sticky; top: 0; z-index: 10;
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 16px;
   background: rgba(17, 19, 24, 0.92);
@@ -259,6 +259,11 @@ input[type=range] { padding: 0; border: 0; background: none; accent-color: var(-
 .form-error { color: var(--danger); margin: 0; font-size: 14px; }
 .dlg-foot { display: flex; gap: 8px; align-items: center; padding-top: 4px; }
 .spacer { flex: 1; }
+
+dialog.confirm { width: min(400px, calc(100% - 24px)); }
+dialog.confirm form { padding: 20px; }
+dialog.confirm p { margin: 0 0 18px; font-size: 16px; }
+.btn.danger-solid { background: var(--danger); color: #1a0808; }
 
 /* ---------- toast ---------- */
 #toast {
